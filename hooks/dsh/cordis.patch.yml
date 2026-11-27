@@ -1,0 +1,5 @@
+- insert:
+    - id: footgun-guard
+      name: '@local/footgun-guard'
+      config:
+        gate: false

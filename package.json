@@ -1,0 +1,40 @@
+{
+  "name": "footgun-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GuardList for AI coding agents: a four-layer guard (skill, detector, hook, gate) against 72 language footguns.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "footgun": "./src/cli.js"
+  },
+  "files": [
+    "src/",
+    "skill/",
+    "hooks/",
+    "AGENTS.md",
+    "README.md",
+    "ARCHITECTURE.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.19.0"
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "build": "node scripts/build.mjs",
+    "build:check": "node scripts/build.mjs --check",
+    "docs": "node scripts/gen-docs.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "node src/cli.js detect fixtures",
+    "selfcheck": "node src/cli.js detect src"
+  },
+  "keywords": [
+    "footgun",
+    "lint",
+    "static-analysis",
+    "ai-agent",
+    "skill",
+    "guardrail"
+  ]
+}

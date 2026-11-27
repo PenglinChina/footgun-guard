@@ -1,0 +1,319 @@
+# FootgunGuard · GuardList (English)
+
+This is the **requirement source**: it states which patterns go wrong and how to spot them. It does not say how detection is implemented.
+Each item's implementation (whether it can be machine-checked, its severity) lives in `src/rules/<language>.js`; the `ID` ties the two together,
+and a test enforces a one-to-one mapping — a missing or extra item turns the suite red.
+
+Format:
+
+- `## <language> · <group name>` opens a language group; the language key matches `src/engine/lang.js`.
+- `### <ID> <title>` is one footgun. IDs look like `C-8` or `JS-3`, are unique, and must never be renamed (rules map by ID).
+- `- Problem:` the failure mechanism, in one sentence: what goes wrong.
+- `- Check:` how to spot it or avoid it, in one sentence: where to look.
+- `GuardList_cn.txt` must stay structurally identical to this file: same IDs, same order, same count.
+
+## common · Common
+
+### COMMON-1 Hallucinated API
+- Problem: inventing a standard-library function that does not exist, passing arguments in the wrong order, or calling an API from a different version than the dependency pins.
+- Check: confirm the signature and the version against the local dependency source or type definitions before writing the call, never from memory.
+
+### COMMON-2 Outdated API used "correctly"
+- Problem: the code compiles and passes tests, but the API is superseded or about to be removed, so it breaks only at the next dependency bump.
+- Check: look up whether the API is marked deprecated in the pinned version, and confirm the replacement already exists there.
+
+### COMMON-3 Fake defensive code
+- Problem: it looks like a guard, but when the check fails the control flow does not change — it only logs a line or fires an assertion.
+- Check: delete the check. If program behaviour does not change, it is not defending anything.
+
+### COMMON-4 Silently omitted edge case
+- Problem: a comment or the function name claims an edge case is handled, while no branch in the code handles it.
+- Check: every edge case a comment mentions must have a matching branch within the next twenty lines; otherwise delete the sentence.
+
+### COMMON-5 Tests that mirror the implementation
+- Problem: expected values are computed by the code under test, or the test copies the implementation's branching, so it can never fail.
+- Check: derive expected values from the requirement and write them as literals; break one line of the implementation and the test must go red.
+
+## c · C
+
+### C-1 realloc overwrites before checking
+- Problem: `p = realloc(p, n)` returns NULL on failure after the original pointer was already overwritten, so the old block is lost.
+- Check: search for `X = realloc(X,`; assign to a temporary, check it, only then assign back.
+
+### C-2 Array decay
+- Problem: an array parameter has already decayed to a pointer, so `sizeof(arr)` yields the pointer size, not the array size.
+- Check: for any parameter written with `[]` or `*`, sizeof on it is untrustworthy; the length must be passed in explicitly.
+
+### C-3 Unsigned wraparound
+- Problem: `len - 1 < 10` wraps to a huge value when len is 0, so the condition is always true.
+- Check: test for zero before subtracting on an unsigned value, or rewrite the comparison as `len < 11`.
+
+### C-4 Returning the address of a local
+- Problem: returning the address of a local variable or a compound literal leaves the caller with a pointer into a destroyed stack frame.
+- Check: search for `return &`, `return buf;` (a local array name), and `return (T[]){`; return via a caller-provided buffer or the heap instead.
+
+### C-5 Macro arguments evaluated twice
+- Problem: a macro that uses the same parameter twice makes `MAX(x++, 2)` increment x twice.
+- Check: if a parameter appears more than once in the macro body, replace the macro with a static inline function.
+
+### C-6 Signal handler touching shared state
+- Problem: a handler writing an ordinary global is undefined behaviour unless the object is `volatile sig_atomic_t`.
+- Check: the handler may only modify `volatile sig_atomic_t`; move the rest of the logic back into the main loop.
+
+### C-7 Reading a stream right after writing it
+- Problem: writing then reading the same FILE without fflush or fseek reads stale content or fails outright.
+- Check: for each write call on a stream, look at the next read call and confirm an `fflush` or `fseek` sits between them.
+
+### C-8 strcpy and the terminator
+- Problem: `strcpy`/`strcat`/`sprintf` ignore the destination capacity, so one extra byte is a buffer overflow.
+- Check: switch to `snprintf`/`strlcpy` and explicitly guarantee room for the trailing \0.
+
+### C-9 Signed integer overflow
+- Problem: signed overflow is undefined behaviour, so guards like `if (a + b < a)` can be optimised away.
+- Check: use the `__builtin_add_overflow` family, or a wider type, or unsigned arithmetic.
+
+### C-10 Printing sizeof with %d
+- Problem: sizeof yields size_t; printing it with %d is undefined behaviour.
+- Check: use `%zu`, or cast to `unsigned long` and use `%lu`.
+
+### C-11 Uninitialised variables
+- Problem: locals are not zeroed, so reading one before assignment yields an indeterminate value.
+- Check: initialise pointers to NULL at the declaration and structs to `{0}`; never rely on the compiler.
+
+### C-12 Double free and use after free
+- Problem: freeing without setting NULL leaves a second free or a later access as undefined behaviour.
+- Check: after each `free(X)`, look for `X = NULL` and for any dereference of X further down.
+
+## cpp · C++
+
+### CPP-1 Wild pointer
+- Problem: a pointer is dereferenced while uninitialised, already deleted, or out of scope.
+- Check: set nullptr immediately after delete, and initialise pointers where they are declared.
+
+### CPP-2 new without delete
+- Problem: every execution leaks a block, and exception paths leak more easily.
+- Check: prefer `unique_ptr` / `make_unique`; for a raw new, name the owner that frees it in a destructor.
+
+### CPP-3 Iterator invalidation
+- Problem: continuing to use an iterator after a reallocation or erase is undefined behaviour.
+- Check: write the erase loop as `it = v.erase(it)`; re-acquire iterators after any operation that can reallocate.
+
+### CPP-4 Object slicing
+- Problem: passing a derived object by value to a base parameter slices off the derived part, so the base implementation runs.
+- Check: take polymorphic parameters as `Base&` / `Base*`, and store `unique_ptr<Base>` in containers.
+
+### CPP-5 Virtual calls in constructors or destructors
+- Problem: dispatch does not happen, because the derived part is not (or no longer) constructed — the current class's version runs.
+- Check: split polymorphic initialisation into an explicit `init()` called after construction completes.
+
+### CPP-6 Returning a reference to a local
+- Problem: returning a reference to a local or to a temporary hands the caller an already-destroyed object.
+- Check: for any function whose return type carries `&`, inspect the returned expression and confirm the object outlives the call.
+
+### CPP-7 Signed integer overflow
+- Problem: as in C, the compiler may assume overflow never happens and remove your check.
+- Check: use `__builtin_*_overflow`, or unsigned arithmetic with an explicit range check.
+
+## csharp · C#
+
+### CS-1 Closure captures the loop variable
+- Problem: delegates capture the `for` loop variable itself, so every one of them sees the final value.
+- Check: copy into a local inside the loop before capturing; `foreach` has been safe since C# 5.
+
+### CS-2 LINQ deferred execution
+- Problem: the same query is enumerated more than once, and each enumeration can produce a different result.
+- Check: materialise once with `ToList()` before reusing the sequence.
+
+### CS-3 Blocking on async code
+- Problem: `.Result` / `.Wait()` deadlock when the thread has a synchronisation context.
+- Check: use `await` all the way down; if blocking is unavoidable, `GetAwaiter().GetResult()` plus a written reason.
+
+### CS-4 throw ex resets the stack trace
+- Problem: rethrowing the caught object discards the original stack, so the origin is lost.
+- Check: use `throw;` to rethrow, or `throw new X(..., ex)` to keep the inner exception.
+
+### CS-5 Event subscription that cannot be removed
+- Problem: after `+=` with a lambda there is no matching `-=`, so the publisher keeps a strong reference forever.
+- Check: subscribe with a named method, or store the delegate in a field so it can be removed.
+
+### CS-6 Nullable reference types are only warnings
+- Problem: with `#nullable disable` or the project setting off, a nullable dereference is not reported and fails at runtime.
+- Check: enable `<Nullable>enable</Nullable>` in the project and remove file-level `#nullable disable`.
+
+### CS-7 lock(this) and await inside a lock
+- Problem: `lock(this)` lets unrelated code take the same lock; `await` is illegal inside a lock block.
+- Check: lock on a private readonly object, and move the `await` outside the lock.
+
+### CS-8 Mutating a value type has no effect
+- Problem: structs are value types, so a change through a `foreach` variable or a parameter only modifies a copy.
+- Check: write back by index into the collection, or change the element type to a class.
+
+### CS-9 Culture-sensitive string comparison
+- Problem: the default comparison follows the current culture, so results differ between machines.
+- Check: pass `StringComparison.Ordinal` explicitly, or use `StringComparer.Ordinal`.
+
+### CS-10 IDisposable left to the GC
+- Problem: unmanaged resources are released whenever the GC runs, which is unpredictable and can exhaust handles.
+- Check: use `using` / `using var`, or call `Dispose()` explicitly.
+
+### CS-11 P/Invoke marshaling assumptions
+- Problem: managed layout is not guaranteed to match native layout, so a wrong field order or size reads garbage silently.
+- Check: apply `[StructLayout(LayoutKind.Sequential)]` with explicit field types, and check them against the native header.
+
+### CS-12 Culture-dependent parsing
+- Problem: `Parse` / `ToString` without a CultureInfo follow the machine's regional settings.
+- Check: pass `CultureInfo.InvariantCulture` explicitly.
+
+## java · Java
+
+### JAVA-1 Autounboxing NPE
+- Problem: assigning a null wrapper to a primitive unboxes it and throws NullPointerException.
+- Check: null-check values coming out of a Map or a wrapper, or use `Objects.requireNonNullElse`.
+
+### JAVA-2 == compares references, not values
+- Problem: `==` on String/Integer compares identity, so values outside the cache interval compare unequal.
+- Check: use `Objects.equals` or `.equals()`; reserve `==` for primitives.
+
+### JAVA-3 Type erasure
+- Problem: type arguments do not exist at runtime, so `instanceof T` and `new T[]` cannot work.
+- Check: pass a `Class<T>` token, and build arrays with `Array.newInstance`.
+
+### JAVA-4 Modifying a collection inside foreach
+- Problem: a structural modification makes the iterator throw ConcurrentModificationException.
+- Check: use `Iterator.remove()`, or collect the elements to delete and remove them afterwards.
+
+### JAVA-5 SimpleDateFormat is not thread-safe
+- Problem: a shared instance used concurrently parses wrongly or throws.
+- Check: switch to `DateTimeFormatter`; short term, keep it a local variable or use `ThreadLocal`.
+
+### JAVA-6 equals without hashCode
+- Problem: overriding only one of them means objects put into a HashMap/HashSet cannot be found again.
+- Check: override both over the same set of fields, or use a record.
+
+### JAVA-7 Empty or over-broad catch
+- Problem: swallowing the exception makes the caller believe the operation succeeded.
+- Check: delete empty catch blocks; a broad catch must rethrow or be converted into an error return.
+
+### JAVA-8 Misusing Optional
+- Problem: `Optional.of(null)` still throws NPE, and `get()` on an empty Optional throws NoSuchElementException.
+- Check: use `ofNullable` with `orElse` / `orElseThrow`, never a bare `get()`.
+
+## python · Python
+
+### PY-1 Mutable default arguments
+- Problem: the default is evaluated once at definition time, so every call shares one list or dict.
+- Check: default to `None` and write `if x is None: x = []` in the body.
+
+### PY-2 Late-binding closures
+- Problem: functions created in a loop close over the variable, not over its value at creation time.
+- Check: bind the current value with `lambda i=i:` or `functools.partial`.
+
+### PY-3 Mixing is and ==
+- Problem: `is` compares identity, so comparing strings or numbers with it depends on interpreter behaviour.
+- Check: use `is` only against `None` / `True` / `False`; use `==` everywhere else.
+
+### PY-4 Mutating a list while iterating it
+- Problem: removing during iteration skips elements and can read shifted content.
+- Check: iterate a copy with `for x in list(items)`, or collect the removals first.
+
+### PY-5 Mutating a dict while iterating it
+- Problem: changing the dict's size during iteration raises RuntimeError.
+- Check: iterate `list(d.keys())`, or collect the changes and apply them afterwards.
+
+### PY-6 Mutable class attribute shared by instances
+- Problem: a list or dict defined in the class body is a class attribute, so every instance sees the same object.
+- Check: assign it as an instance attribute inside `__init__`.
+
+### PY-7 Comparing floats with ==
+- Problem: binary floats cannot represent 0.1 and 0.2 exactly, so `0.1 + 0.2 != 0.3`.
+- Check: compare with `math.isclose`, or use `Decimal` when decimal precision matters.
+
+## javascript · JavaScript
+
+### JS-1 var is function-scoped
+- Problem: callbacks created in a loop share one `var` binding, so all of them see the final value.
+- Check: use `let` / `const` so each iteration gets its own binding.
+
+### JS-2 this depends on the call site
+- Problem: once a method is passed around as a value, `this` is lost and the call throws or reads the global object.
+- Check: bind it with `.bind(obj)` or an arrow function, or call it directly on the object.
+
+### JS-3 Implicit coercion with ==
+- Problem: `==` coerces types, so `0 == ""` and `[] == false` are both true.
+- Check: use `===` / `!==`; the one exception is `== null`, which checks null and undefined together.
+
+### JS-4 typeof null is "object"
+- Problem: `typeof null === 'object'`, so passing that check and reading a property throws TypeError.
+- Check: test `x !== null` first, or use optional chaining `x?.foo`.
+
+### JS-5 NaN is not equal to itself
+- Problem: `NaN === NaN` is false, so any comparison against NaN behaves unexpectedly.
+- Check: use `Number.isNaN(x)`.
+
+### JS-6 for...in over an array
+- Problem: `for...in` enumerates property names, including inherited ones, and does not guarantee order.
+- Check: iterate arrays with `for...of`, `forEach`, or an index loop.
+
+### JS-7 sort() orders as strings by default
+- Problem: without a comparator it sorts lexicographically (10 before 2) and mutates the array in place.
+- Check: pass `(a, b) => a - b`; to keep the original, use `toSorted` or copy first.
+
+### JS-8 setTimeout(fn, 0) does not run immediately
+- Problem: it only queues the callback on the macrotask queue, so synchronous code right after it cannot see its writes.
+- Check: when order matters, use `await`, `queueMicrotask`, or move the follow-up work into the callback.
+
+## go · Go
+
+### GO-1 The typed-nil interface trap
+- Problem: an interface holding a nil concrete pointer is not equal to nil, so an emptiness check reports a value.
+- Check: return a literal `nil` for errors; never assign a possibly-nil concrete pointer to an interface and then compare it to nil.
+
+### GO-2 Goroutine leaks
+- Problem: a started goroutine blocks forever on a send or receive with no exit path, holding its stack and references.
+- Check: give every blocking path a `ctx.Done()` or done-channel select branch.
+
+### GO-3 Slices sharing a backing array
+- Problem: after `b := a[:]`, appending to b can write into a's backing array and silently change a.
+- Check: make an independent copy with `slices.Clone(a)` or `append([]T(nil), a...)`.
+
+### GO-4 Writing to a nil map
+- Problem: a nil map may be read and deleted from, but writing to it panics.
+- Check: `make` it right after declaration, or initialise with a map literal.
+
+### GO-5 defer accumulating in a loop
+- Problem: defers inside a loop run only when the function returns, so handles or locks can run out first.
+- Check: extract the loop body into a function so each defer runs per iteration, or close explicitly.
+
+### GO-6 Type assertion without comma-ok
+- Problem: the single-value form panics when the dynamic type does not match.
+- Check: use `v, ok := x.(T)` and handle `!ok`; for several types use `switch x.(type)`.
+
+### GO-7 Silent integer truncation
+- Problem: converting a wide integer to a narrow type does not error; out-of-range bits are simply dropped.
+- Check: range-check before the conversion, or use a target type that can hold the values involved.
+
+## rust · Rust
+
+### RUST-1 Use of a moved value
+- Problem: using a variable after ownership moved out of it (rustc rejects this at compile time, E0382).
+- Check: the compiler already enforces it; follow its advice and borrow or clone rather than reaching for unsafe.
+
+### RUST-2 Borrow conflicts
+- Problem: a mutable borrow cannot coexist with any other borrow of the same value (E0502 / E0499).
+- Check: the compiler already enforces it; keep borrows inside the smallest possible scope.
+
+### RUST-3 Lifetime errors
+- Problem: a reference outlives the value it points at (E0597 / E0106).
+- Check: the compiler already enforces it; adjust the struct or the signature instead of forcing `'static`.
+
+### RUST-4 Self-referential structs
+- Problem: a struct field points back into the struct, and the reference breaks once the struct is moved.
+- Check: use `Pin<Box<Self>>` with `PhantomPinned`, or split it into two structs.
+
+### RUST-5 RefCell panics at runtime
+- Problem: overlapping mutable borrows bypass the compile-time check and panic with BorrowMutError.
+- Check: keep borrows inside a minimal scope and drop them immediately; for concurrency use Mutex/RwLock.
+
+### RUST-6 Panicking in Drop
+- Problem: a panic during stack unwinding aborts the whole process.
+- Check: Drop should only release resources; log or swallow errors instead of unwrap/expect/panic.

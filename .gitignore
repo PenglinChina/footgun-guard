@@ -1,0 +1,5 @@
+node_modules/
+.footgunguard/config.local.json
+.footgunguard/cache/
+dist/
+*.log

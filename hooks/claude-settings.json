@@ -1,0 +1,17 @@
+{
+  "_comment": "把 hooks 对象合并进项目的 .claude/settings.json（或 settings.local.json）。command 指向本项目的技能副本；若你把仓库直接放在项目里，改用 ${CLAUDE_PROJECT_DIR}/src/cli.js。",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/skills/footgun-guard/scripts/cli.js\" hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

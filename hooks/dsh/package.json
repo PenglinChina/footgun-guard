@@ -1,0 +1,15 @@
+{
+  "name": "@local/footgun-guard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GuardList 守卫：编辑后回灌 72 条 footgun 检测结果",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

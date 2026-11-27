@@ -1,0 +1,56 @@
+# 统一按 LF 存储与检出，避免 Windows 机器把生成物搅成"已修改"。
+* text=auto eol=lf
+
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.c text eol=lf
+*.cpp text eol=lf
+*.cs text eol=lf
+*.java text eol=lf
+*.py text eol=lf
+*.go text eol=lf
+*.rs text eol=lf
+
+# Windows 专用脚本保留 CRLF，否则 cmd.exe 会解析出错。
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.zip binary
+
+# 生成物：由 scripts/build.mjs 产出，提交是为了 clone 即用。
+# 标记为 generated，让 review 界面默认折叠，并提示不要手改。
+.claude/skills/** linguist-generated=true
+.cursor/skills/** linguist-generated=true
+.dsh/skills/** linguist-generated=true
+.agents/skills/** linguist-generated=true
+.github/skills/** linguist-generated=true
+.gemini/skills/** linguist-generated=true
+.kiro/skills/** linguist-generated=true
+.opencode/skills/** linguist-generated=true
+.pi/skills/** linguist-generated=true
+.omp/skills/** linguist-generated=true
+.qoder/skills/** linguist-generated=true
+.trae/skills/** linguist-generated=true
+.trae-cn/skills/** linguist-generated=true
+.rovodev/skills/** linguist-generated=true
+.vibe/skills/** linguist-generated=true
+.veto/skills/** linguist-generated=true
+.grok/skills/** linguist-generated=true
+.agent/skills/** linguist-generated=true
+.hermes/skills/** linguist-generated=true
+.devin/skills/** linguist-generated=true
+hooks/dsh/payload/** linguist-generated=true
+skill/reference/c.md linguist-generated=true
+skill/reference/cpp.md linguist-generated=true
+skill/reference/csharp.md linguist-generated=true
+skill/reference/java.md linguist-generated=true
+skill/reference/javascript.md linguist-generated=true
+skill/reference/python.md linguist-generated=true
+skill/reference/go.md linguist-generated=true
+skill/reference/rust.md linguist-generated=true
