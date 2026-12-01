@@ -61,6 +61,26 @@ test('the four un-decidable common items are manual, not faked', () => {
   }
 });
 
+test('the eight deliverable-quality common items are manual, not faked', () => {
+  const ids = [
+    'common-goal-substitution',
+    'common-semantic-drift',
+    'common-silent-acceptance',
+    'common-fake-fix',
+    'common-arch-mismatch',
+    'common-scope-creep',
+    'common-overconfident-done',
+    'common-unverified-downgrade',
+  ];
+  for (const id of ids) {
+    const rule = ruleById(id);
+    assert.ok(rule, `missing ${id}`);
+    assert.equal(rule.lang, 'common', `${id} must be a common rule`);
+    assert.equal(rule.tier, 'manual', `${id} must stay manual: it judges the deliverable, not the text`);
+    assert.equal(rule.detect, undefined, `${id} must not define detect()`);
+  }
+});
+
 test('rulesFor returns common plus the language pack', () => {
   const c = rulesFor('c');
   assert.ok(c.some((r) => r.lang === 'common'));

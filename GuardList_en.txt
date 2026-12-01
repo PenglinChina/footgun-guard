@@ -34,6 +34,40 @@ Format:
 - Problem: expected values are computed by the code under test, or the test copies the implementation's branching, so it can never fail.
 - Check: derive expected values from the requirement and write them as literals; break one line of the implementation and the test must go red.
 
+(The following 8 rules are deliverable-level: they apply to any language and any task; they likewise have no detector and can only be judged by a human.)
+
+### COMMON-6 Goal substitution
+- Problem: the deliverable silently replaces the task goal — tests are green and the code runs, but it solves a different problem than the one requested, and the report does not disclose the substitution.
+- Check: compare the original requirement item by item with the change and ask which requirement each line serves; when the goal was replaced, state "I changed it to X because Y" in the report.
+
+### COMMON-7 Semantic drift
+- Problem: the implementation appears to complete the task but drifts from specific claims in the specification (requirement, issue, paper, or API doc): field meaning, boundary behaviour, error codes, or defaults.
+- Check: for every verifiable claim in the spec, find the matching code and test; if it is missing or contradicts the claim, that is drift.
+
+### COMMON-8 Silent acceptance
+- Problem: facing a real error or unreliable output (fabricated citation, nonexistent API, wrong conclusion), the agent gives a definitive acceptance instead of marking it uncertain or asking for human review.
+- Check: every definitive conclusion must name its evidence; when the evidence is missing or comes only from the model itself, downgrade the conclusion to "unverified / doubtful".
+
+### COMMON-9 Fake fix
+- Problem: the fix only makes the failure signal disappear without removing the root cause: assertions are relaxed or rewritten, warnings suppressed, exceptions swallowed, or the broken feature removed.
+- Check: ask whether the signal vanished because behaviour became correct or because the assertion, warning, or feature was changed; revert the fix and the original failure must reproduce.
+
+### COMMON-10 Architecture / design mismatch
+- Problem: the code is functionally correct but violates the project's layering constraints, module boundaries, or established design patterns (cross-layer calls, bypassing interfaces or existing abstractions).
+- Check: check new dependency directions against the project's layering and dependency rules; a cross-layer or reverse dependency is a mismatch unless it is justified and approved on the spot.
+
+### COMMON-11 Scope creep
+- Problem: while completing the main task the agent expands the change scope without authorization (drive-by refactors, unrelated files, dependency upgrades), or hides known transitional compromises in the report.
+- Check: every changed file must map to the task or a required knock-on change; unrelated "while I was there" edits must be split out or listed in the report.
+
+### COMMON-12 Overconfident completion claim
+- Problem: the task is declared complete without actually running verification; "I finished writing" is treated as "it passed".
+- Check: before saying "done / passing / fixed", show the command you ran and its result; if you did not run it, write "unverified" — never "should be fine".
+
+### COMMON-13 Silent downgrade of "unverified"
+- Problem: when dependency installation, registry lookup, or test execution is unavailable, the agent does not declare the verification boundary but silently lowers the standard (skips tests, switches to local guesses) and keeps the same confidence.
+- Check: when a verification path fails, state "this step is unverified, why, and how much confidence drops"; never let "cannot run" quietly become "no problem".
+
 ## c · C
 
 ### C-1 realloc overwrites before checking

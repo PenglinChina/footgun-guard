@@ -4,7 +4,8 @@ export function formatText(findings, { manualCount = 0, scanned = 0, languages =
   const lines = [];
   if (manualCount) {
     lines.push(`Note: ${manualCount} GuardList item(s) cannot be decided from text alone (hallucinated APIs,` +
-      ' fake defenses, omitted edge cases, tests that mirror the implementation). Run `/footgun review` on the' +
+      ' fake defenses, omitted edge cases, tests that mirror the implementation, and deliverable-quality checks' +
+      ' such as goal substitution or fake fixes). Run `/footgun review` on the' +
       ' diff for those. Findings below are an undercount, not a clean bill of health.');
     lines.push('');
   }

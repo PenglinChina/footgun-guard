@@ -137,26 +137,35 @@ function cmdExplain(args) {
 function cmdContext() {
   const counts = tierCounts();
   const langs = [...new Set(ALL_RULES.map((r) => r.lang))].filter((l) => l !== 'common');
-  const manual = ALL_RULES.filter((r) => r.tier === 'manual');
+  // 共通条目在上面逐条列出，下面的人工清单只列语言特有项，避免同一批规则出现两次。
+  const manual = ALL_RULES.filter((r) => r.tier === 'manual' && r.lang !== 'common');
   const lines = [
     'FOOTGUN-GUARD ACTIVE — GuardList 守卫已启用。',
     '',
     `规则：${ALL_RULES.length} 条（${langs.map((l) => LANG_LABEL[l] || l).join(' / ')}）。`,
     `其中可自动检测 ${counts.mechanical + counts.heuristic} 条，仅能人工判断 ${counts.manual} 条。`,
     '',
-    '写代码、改代码、读现有代码时，逐条规避下列问题；改完自检一遍再回复。',
+    '写代码、改代码、读现有代码、交付汇报时，逐条规避下列问题；结束前自检一遍。',
     '',
-    '## 共通（适用于任何语言）',
+    '## 共通（任何语言/任务）',
     '- 幻觉 API：不写没在本地依赖/标准库里确认过签名的函数、参数顺序、版本。',
     '- 过时 API：能编译不等于该用；先确认当前的等价 API。',
     '- 伪安全防御：检查必须改变控制流或返回错误；只写日志的检查不算防御。',
     '- 边界省略：注释里提到的边界，下面必须找得到对应分支；找不到就删掉那句话。',
     '- 测试同源偏差：按需求写期望值并写死，不要用被测函数生成期望值。',
+    '- 目标替换：交付物解决的必须是原始需求；换了目标要在汇报里明说。',
+    '- 语义漂移：规格里的默认值、顺序、错误语义要能在代码里找到对应。',
+    '- 静默接受：没证据的结论标"未验证"，不要替证据下结论。',
+    '- 伪修复：失败信号消失必须因为行为变对，回滚后原失败要复现。',
+    '- 架构失配：新增依赖方向要符合项目分层，跨层要说明理由。',
+    '- 范围蔓延：diff 每个文件都要对应任务；"顺手改"拆出去或写明。',
+    '- 过度自信：说"完成/通过"前贴出实际运行的命令与结果。',
+    '- 未验证降级：验证手段失效时写清边界与置信度，禁止默认"没问题"。',
     '',
     '## 各语言专属条目',
     ...langs.map((l) => `- ${LANG_LABEL[l] || l}: 见 skill/reference/${l}.md（${ALL_RULES.filter((r) => r.lang === l).length} 条）`),
     '',
-    '## 只能人工判断的条目（没有检测器，必须自己看）',
+    '## 各语言只能人工判断的条目（没有检测器，必须自己看）',
     ...manual.map((r) => `- ${r.listNo} ${r.title}`),
     '',
     '机器检查：`npx footgun detect <path>`（有发现时退出码 2）；编辑后 hook 会自动提醒。',

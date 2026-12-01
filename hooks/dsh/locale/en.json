@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "FootgunGuard",
-    "description": "GuardList 守卫：编辑代码后自动检查 72 条常见 footgun，并把发现回灌给 agent。"
+    "description": "GuardList 守卫：编辑代码后自动检查 80 条常见 footgun，并把发现回灌给 agent。"
   }
 }

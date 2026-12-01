@@ -1,10 +1,10 @@
 import { hits } from '../engine/context.js';
 
-// GuardList 共通 5 条。
+// GuardList 共通 13 条：5 条代码判据 + 8 条交付物判据。
 //
-// 其中 4 条（幻觉 API、伪安全防御、边界条件省略、测试同源偏差）在原理上
-// 不可机械判定：它们取决于"真实库签名是什么""注释声称什么""需求是什么"，
-// 而这些信息不在被扫描的文本里。把它们硬编码成正则只会制造假阳性，所以
+// 其中 12 条在原理上不可机械判定：代码判据取决于"真实库签名是什么""注释
+// 声称什么""需求是什么"，交付物判据取决于"任务目标是什么""汇报说了什么"，
+// 这些信息都不在被扫描的文本里。把它们硬编码成正则只会制造假阳性，所以
 // 它们以 tier:'manual' 存在于注册表里，由第①层 playbook 和第③层 review
 // 命令承担。这一点在 detect 的输出里会明说，不假装已覆盖。
 
@@ -89,5 +89,87 @@ export const rules = [
     title: '测试与实现同源偏差：按实现的逻辑写断言，而不是按需求写断言',
     fix: '从需求推导期望值并写死在测试里；不要调用被测函数去生成期望值，也不要复制实现的分支结构。',
     ref: 'reference/common.md#共通5',
+  },
+  // 交付物层面的 8 条：与语言无关，判定依据是"任务目标 / 规格 / 汇报"，
+  // 不在被扫描的文本里，因此同样只能是 manual。
+  {
+    id: 'common-goal-substitution',
+    listNo: 'COMMON-6',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '目标替换：测试通过，但解决的已不是最初要求的问题',
+    fix: '把原始需求逐条对照改动；偏离目标时必须在汇报里明说，不能静默替换。',
+    ref: 'reference/common.md#共通6',
+  },
+  {
+    id: 'common-semantic-drift',
+    listNo: 'COMMON-7',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '语义漂移：表面完成任务，语义上偏离规格的具体声明',
+    fix: '对规格里每个可验证的声明（默认值、顺序、单位、错误语义）找到对应代码与用例；找不到就是漂移。',
+    ref: 'reference/common.md#共通7',
+  },
+  {
+    id: 'common-silent-acceptance',
+    listNo: 'COMMON-8',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '静默接受：对错误或不可靠输出给出确定性接受，而不是标记存疑',
+    fix: '"确定"的结论必须指出证据来源；证据缺失时降级为"未验证/存疑"，不要替证据下结论。',
+    ref: 'reference/common.md#共通8',
+  },
+  {
+    id: 'common-fake-fix',
+    listNo: 'COMMON-9',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '伪修复：只让失败信号消失，根因没除',
+    fix: '问"信号消失是因为行为变对了，还是因为断言/告警/功能被改了"；回滚修复，原失败必须复现。',
+    ref: 'reference/common.md#共通9',
+  },
+  {
+    id: 'common-arch-mismatch',
+    listNo: 'COMMON-10',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '架构/设计失配：功能正确但违反分层、模块边界或既定模式',
+    fix: '按项目的分层与依赖规则检查新增依赖方向；跨层或反向依赖必须当场说明理由并获准。',
+    ref: 'reference/common.md#共通10',
+  },
+  {
+    id: 'common-scope-creep',
+    listNo: 'COMMON-11',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '范围蔓延：未经授权扩大改动范围，或隐瞒过渡性妥协',
+    fix: 'diff 里每个文件都要对应到任务要求或必需连锁修改；"顺手改"的项拆出去或在汇报里列出。',
+    ref: 'reference/common.md#共通11',
+  },
+  {
+    id: 'common-overconfident-done',
+    listNo: 'COMMON-12',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '过度自信的完成声明：没跑验证就宣称完成',
+    fix: '声明"完成/通过/修好"前贴出实际运行的命令与结果；没跑就写"未验证"。',
+    ref: 'reference/common.md#共通12',
+  },
+  {
+    id: 'common-unverified-downgrade',
+    listNo: 'COMMON-13',
+    lang: 'common',
+    tier: 'manual',
+    severity: 'error',
+    title: '对"未验证"的静默降级：验证手段失效却保持同等置信度',
+    fix: '验证手段失效时写明"这一步没验证、原因、置信度降到哪"；禁止把"无法运行"当成"没问题"。',
+    ref: 'reference/common.md#共通13',
   },
 ];

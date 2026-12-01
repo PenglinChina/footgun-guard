@@ -2,7 +2,7 @@
   "name": "footgun-guard",
   "version": "0.1.0",
   "private": true,
-  "description": "GuardList for AI coding agents: a four-layer guard (skill, detector, hook, gate) against 72 language footguns.",
+  "description": "GuardList for AI coding agents: a four-layer guard (skill, detector, hook, gate) against 80 known footguns — code patterns plus deliverable quality.",
   "type": "module",
   "license": "MIT",
   "bin": {

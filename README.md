@@ -2,8 +2,8 @@
 
 [中文](#中文) · [English](#english)
 
-GuardList 守卫：让 AI 在**写代码、查代码、读代码**时避开 72 条已知 footgun。
-A GuardList guard that keeps AI coding agents away from 72 known footguns while writing, reviewing, or reading code.
+GuardList 守卫：让 AI 在**写代码、查代码、读代码、交付汇报**时避开 80 条已知 footgun（代码写法 + 交付物质量）。
+A GuardList guard that keeps AI coding agents away from 80 known footguns — code patterns and deliverable quality — while writing, reviewing, or reading code.
 
 ---
 
@@ -16,13 +16,13 @@ A GuardList guard that keeps AI coding agents away from 72 known footguns while 
 | 层 | 是什么 | 在 FootgunGuard 里 |
 |---|---|---|
 | ① 指令层 | 提示词／playbook | `skill/SKILL.md`、`skill/reference/*.md`、`AGENTS.md`：可判定的祈使句 + 反例 + 自检顺序 |
-| ② 测量层 | 确定性检测器 | `src/rules/*.js` + `src/engine/`：72 条里 61 条做成规则（19 条确定性 + 42 条启发式），11 条诚实留在人工清单；零依赖、无 AST、无网络 |
+| ② 测量层 | 确定性检测器 | `src/rules/*.js` + `src/engine/`：80 条里 61 条做成规则（19 条确定性 + 42 条启发式），19 条诚实留在人工清单（12 条共通 + 7 条语言特有）；零依赖、无 AST、无网络 |
 | ③ 反馈层 | 编辑后回灌 | `src/commands/hook.js` + `hooks/`：hook 把发现以 `additionalContext` 塞回 agent，永远非阻塞 |
 | ④ 门禁层 | 退出码／CI | `footgun detect` 退出码 `2`、`--sarif`、`--github`：模型说什么都不影响合并结果 |
 
 ### 诚实边界（先读这段，再决定信多少）
 
-- 72 条里 **11 条无法机械判定**：4 条跨语言共通项（幻觉 API、伪安全防御、边界条件省略、测试同源偏差）需要读需求、读注释意图、核对真实 API 签名；7 条语言特有项要么依赖编译器（RUST-1~3 由 `rustc` 编译期拦截），要么需要跨语句语义（C-9/CPP-7 有符号溢出 UB、CS-11 P/Invoke 封送、JAVA-3 泛型擦除）。它们在注册表里标 `tier: 'manual'`，由第①层和第③层的 `/footgun review` 承担。
+- 80 条里 **19 条无法机械判定**：4 条代码层共通项（幻觉 API、伪安全防御、边界条件省略、测试同源偏差）需要读需求、读注释意图、核对真实 API 签名；8 条交付物层共通项（目标替换、语义漂移、静默接受、伪修复、架构失配、范围蔓延、过度自信、未验证降级）需要对照任务目标与汇报；7 条语言特有项要么依赖编译器（RUST-1~3 由 `rustc` 编译期拦截），要么需要跨语句语义（C-9/CPP-7 有符号溢出 UB、CS-11 P/Invoke 封送、JAVA-3 泛型擦除）。它们在注册表里标 `tier: 'manual'`，由第①层和第③层的 `/footgun review` 承担。
 - **Rust 的 6 条大多已被 `rustc` 在编译期强制**。检测器只补 3 条运行时语义（自引用结构体、RefCell 重复借用、Drop 中 panic）。"detect 干净"不等于 Rust 安全。
 - 已知漏报来源：注释/字符串里的代码（会被掩码）、宏展开、跨文件类型推断、`.h` 一律按 C 处理。
 - 已知假阳性来源：所有 `tier: 'heuristic'` 的规则。它们宁可少报，但你仍需要自己判断。
@@ -170,11 +170,11 @@ node scripts/build.mjs --check   # 校验磁盘与源是否一致，漂移则退
 ### 验证
 
 ```bash
-node scripts/test.mjs                  # 92 passed（跨 Node 版本可用）
+node scripts/test.mjs                  # 93 passed（跨 Node 版本可用）
 node scripts/smoke.mjs c             # 单语言：bad 全命中 / good 零发现
 node src/cli.js detect fixtures      # 67 条发现，退出码 2
 node src/cli.js detect src           # 自扫：19 个文件，0 findings
-node src/cli.js doctor               # 72/72 条编号覆盖，hook 接线状态
+node src/cli.js doctor               # 80/80 条编号覆盖，hook 接线状态
 node scripts/build.mjs --check       # 20 个宿主目录与源一致
 ```
 
@@ -195,13 +195,13 @@ This is not a checklist of "things to be careful about" but a four-layer structu
 | Layer | What it is | In FootgunGuard |
 |---|---|---|
 | ① Instructions | prompt / playbook | `skill/SKILL.md`, `skill/reference/*.md`, `AGENTS.md`: checkable imperatives + counter-examples + self-check order |
-| ② Measurement | deterministic detector | `src/rules/*.js` + `src/engine/`: 61 of the 72 rules (19 mechanical + 42 heuristic); the other 11 stay in an explicit manual list. Zero dependencies, no AST, no network |
+| ② Measurement | deterministic detector | `src/rules/*.js` + `src/engine/`: 61 of the 80 rules (19 mechanical + 42 heuristic); the other 19 stay in an explicit manual list (12 common + 7 language-specific). Zero dependencies, no AST, no network |
 | ③ Feedback | post-edit injection | `src/commands/hook.js` + `hooks/`: findings go back to the agent as `additionalContext`; never blocking |
 | ④ Gate | exit codes / CI | `footgun detect` exit `2`, `--sarif`, `--github`: what the model says cannot change the merge result |
 
 ### Honest boundaries (read this before trusting it)
 
-- **11 of the 72 rules cannot be decided mechanically**: 4 cross-language items (hallucinated APIs, fake defenses, omitted edge cases, tests mirroring the implementation) require reading the requirements, the intent of comments, and real API signatures; 7 language-specific items either depend on the compiler (RUST-1~3 are enforced by `rustc`) or need cross-statement semantics (C-9/CPP-7 signed-overflow UB, CS-11 P/Invoke marshaling, JAVA-3 type erasure). They are marked `tier: 'manual'` and handled by layer ① and `/footgun review` in layer ③.
+- **19 of the 80 rules cannot be decided mechanically**: 4 code-level common items (hallucinated APIs, fake defenses, omitted edge cases, tests mirroring the implementation) require reading the requirements, the intent of comments, and real API signatures; 8 deliverable-level common items (goal substitution, semantic drift, silent acceptance, fake fix, architecture mismatch, scope creep, overconfident completion, silent downgrade of "unverified") require comparing the task goal and the report; 7 language-specific items either depend on the compiler (RUST-1~3 are enforced by `rustc`) or need cross-statement semantics (C-9/CPP-7 signed-overflow UB, CS-11 P/Invoke marshaling, JAVA-3 type erasure). They are marked `tier: 'manual'` and handled by layer ① and `/footgun review` in layer ③.
 - **Most of Rust's 6 items are already enforced by `rustc` at compile time.** The detectors only add 3 runtime-semantic checks (self-referential struct, RefCell double borrow, panic in Drop). "detect is clean" does not mean Rust is safe.
 - Known misses: code inside comments/strings (masked out), macro expansion, cross-file type inference, and `.h` always treated as C.
 - Known false positives: every `tier: 'heuristic'` rule. They prefer under-reporting, but you still have to judge.
@@ -349,11 +349,11 @@ Missing any step turns a test red: more requirements than rules, more rules than
 ### Verification
 
 ```bash
-node scripts/test.mjs                  # 92 passed (works across Node versions)
+node scripts/test.mjs                  # 93 passed (works across Node versions)
 node scripts/smoke.mjs c               # one language: bad all hit / good zero findings
 node src/cli.js detect fixtures        # 67 findings, exit code 2
 node src/cli.js detect src             # self-scan: 19 files, 0 findings
-node src/cli.js doctor                 # 72/72 IDs covered, hook wiring status
+node src/cli.js doctor                 # 80/80 IDs covered, hook wiring status
 node scripts/build.mjs --check         # 20 host directories match the source
 ```
 

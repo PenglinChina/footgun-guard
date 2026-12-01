@@ -4,7 +4,7 @@
 
 ## 为什么必须分层
 
-GuardList 那 72 条不是一个难度等级的问题。它们在"能不能从文本判定"这条轴上分布得很开：
+GuardList 那 80 条不是一个难度等级的问题。它们在"能不能从文本判定"这条轴上分布得很开：
 
 需求文本见 `GuardList_cn.txt` / `GuardList_en.txt`（两版同构，由 `tests/guardlist.test.js` 强制）。`src/rules/` 的每条规则用 ID 与需求条目一一对应。
 
@@ -19,10 +19,10 @@ GuardList 那 72 条不是一个难度等级的问题。它们在"能不能从�
 
 ## ① 指令层：`skill/`
 
-**文件**：`skill/SKILL.md`（路由与总律）、`skill/reference/common.md`（4 条不可判定项的判据与反例）、`skill/reference/<lang>.md`（每语言条目，由 `scripts/gen-docs.mjs` 从注册表生成）、`skill/reference/review.md`（审 diff 的流程）、`AGENTS.md`（紧凑常驻版）。
+**文件**：`skill/SKILL.md`（路由与总律）、`skill/reference/common.md`（12 条不可判定项的判据与反例：4 条代码判据 + 8 条交付物判据）、`skill/reference/<lang>.md`（每语言条目，由 `scripts/gen-docs.mjs` 从注册表生成）、`skill/reference/review.md`（审 diff 的流程）、`AGENTS.md`（紧凑常驻版）。
 
-**保证**：覆盖全部 72 条，包括检测器覆盖不到的 4 条。
-**不保证**：模型一定遵守。这是提示词，不是机制。它靠三件事提高命中率——条目写成可判定的祈使句、每条都给出"发生什么/怎么修"、以及接在自检顺序里（回答前跑一遍五问）。
+**保证**：覆盖全部 80 条，包括检测器覆盖不到的 19 条（12 条共通判据 + 7 条语言特有）。
+**不保证**：模型一定遵守。这是提示词，不是机制。它靠三件事提高命中率——条目写成可判定的祈使句、每条都给出"发生什么/怎么修"、以及接在自检顺序里（回答前跑一遍八问）。
 
 **关键设计**：文档从规则注册表生成，散文和规则不会漂移。手写的只有真正需要判断的部分（`common.md`、`review.md`、`audit.md`）。
 
@@ -34,8 +34,8 @@ GuardList 那 72 条不是一个难度等级的问题。它们在"能不能从�
 
 **文件**：`src/engine/{mask,context,lang,scan}.js`、`src/rules/{common,c,cpp,csharp,java,javascript,python,go,rust}.js`、`src/registry.js`。
 
-**保证**：`tier: mechanical|heuristic` 的规则会被执行，产出 `{rule, file, line, severity, title, fix, ref, snippet}`。同一输入永远同一输出，无网络、无 LLM、无 AST。当前 72 条里 **19 mechanical + 42 heuristic = 61 条**可自动检测。
-**不保证**：`tier: manual` 的 11 条（注册表拒绝给它们写 `detect`，见 `tests/registry.test.js`）；掩码掉的注释与字符串；宏展开；跨文件类型推断。
+**保证**：`tier: mechanical|heuristic` 的规则会被执行，产出 `{rule, file, line, severity, title, fix, ref, snippet}`。同一输入永远同一输出，无网络、无 LLM、无 AST。当前 80 条里 **19 mechanical + 42 heuristic = 61 条**可自动检测。
+**不保证**：`tier: manual` 的 19 条（注册表拒绝给它们写 `detect`，见 `tests/registry.test.js`）；掩码掉的注释与字符串；宏展开；跨文件类型推断。
 
 **流水线**
 
